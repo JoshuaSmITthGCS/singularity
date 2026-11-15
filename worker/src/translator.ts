@@ -1,7 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk"
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
-import { workerConfig } from "./config.js"
+import { completeJson } from "./llm.js"
 import type { Asset, Language, TranslationResult } from "./types.js"
 
 const translationSchema = z.object({
@@ -28,10 +26,9 @@ const translationSchema = z.object({
     .optional(),
 })
 
-// Static translation-rules preamble. This is byte-identical on every call, so it
-// lives in the system prompt with a cache_control breakpoint — the per-asset code
-// (which varies every request) goes in the user turn after it. That makes the
-// rules a cacheable prefix: we pay the write once and read it cheaply thereafter.
+// Static translation-rules preamble, sent as the system prompt. The per-asset
+// code goes in the user turn. Keep it terse: small models follow short rules
+// better, and every token here is paid on every call (no prompt caching).
 const TRANSLATION_RULES = [
   "You adapt game-development code faithfully between TypeScript, JavaScript, Java, C#, and C++.",
   "Preserve algorithmic behavior, edge cases, and test intent. Adapt idioms, imports, assertions, and test-runner conventions for the target language.",
@@ -84,12 +81,6 @@ export async function translateVariant(asset: Asset, targetLanguage: Language): 
     }
   }
 
-  if (!workerConfig.anthropicApiKey) {
-    throw new Error("ANTHROPIC_API_KEY is required for cross-language adaptation")
-  }
-
-  const client = new Anthropic({ apiKey: workerConfig.anthropicApiKey })
-
   const userContent = [
     `Asset title: ${asset.title}`,
     `Source language: ${asset.source_language}`,
@@ -103,46 +94,8 @@ export async function translateVariant(asset: Asset, targetLanguage: Language): 
     asset.test_code,
   ].join("\n\n")
 
-  // Stream the response: translated code + tests can be large, and streaming
-  // avoids HTTP timeouts on high max_tokens. Structured outputs constrain the
-  // text block to valid JSON matching translationSchema. Adaptive thinking lets
-  // Claude reason about the adaptation before emitting the result.
-  const stream = client.messages.stream({
-    model: workerConfig.anthropicModel,
-    // 80k chars of code + 80k of tests (the publish caps in
-    // src/lib/constants.ts) is ~40k output tokens before thinking. At 32000
-    // a maxed-out asset always tripped the max_tokens guard below, so the
-    // advertised limits were unreachable. Streaming is already in use, so the
-    // larger ceiling costs nothing.
-    max_tokens: 64000,
-    thinking: { type: "adaptive" },
-    output_config: {
-      effort: "medium",
-      format: zodOutputFormat(translationSchema),
-    },
-    system: [
-      {
-        type: "text",
-        text: TRANSLATION_RULES,
-        cache_control: { type: "ephemeral" },
-      },
-    ],
-    messages: [{ role: "user", content: userContent }],
-  })
-
-  const message = await stream.finalMessage()
-
-  if (message.stop_reason === "max_tokens") {
-    throw new Error("Claude translation hit max_tokens before completing — asset too large")
-  }
-
-  const textBlock = message.content.find((block) => block.type === "text")
-
-  if (!textBlock || textBlock.type !== "text") {
-    throw new Error("Claude translation response contained no text output")
-  }
-
-  // output_config.format guarantees the text is JSON matching the schema; parse
-  // defensively so a malformed response fails loudly rather than silently.
-  return translationSchema.parse(JSON.parse(textBlock.text))
+  // The model returns JSON validated against translationSchema (see llm.ts).
+  // Translated code + tests can be large, so llmMaxTokens bounds the output; a
+  // truncated response throws rather than yielding half a file.
+  return completeJson({ system: TRANSLATION_RULES, user: userContent, schema: translationSchema })
 }

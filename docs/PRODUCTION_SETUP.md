@@ -84,7 +84,7 @@ currently queued, then exit, instead of polling forever) on a cron
 
 **Setup:** add these as repo secrets (Settings → Secrets and variables →
 Actions): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
-`ANTHROPIC_API_KEY` (`ANTHROPIC_MODEL` optional). Nothing else to install or
+`LLM_BASE_URL`, `LLM_MODEL` (and `LLM_API_KEY` for a hosted endpoint). Nothing else to install or
 provision — no VM, no new account, no payment method.
 
 **Tradeoff:** jobs only get picked up when the workflow fires, not within
@@ -147,15 +147,16 @@ Supabase URL pre-filled from your project ref):
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://kjzbjsldezkdhtifmeiu.supabase.co   (already filled in)
 SUPABASE_SERVICE_ROLE_KEY    (same as A1)   🔴
-ANTHROPIC_API_KEY            (from A's Anthropic step below)   🔴
-ANTHROPIC_MODEL=claude-opus-4-8   (optional)
+LLM_BASE_URL=http://localhost:11434/v1   (or https://api.deepseek.com/v1)
+LLM_MODEL=deepseek-coder-v2:16b
+LLM_API_KEY                  (only for a hosted endpoint)   🔴
 WORKER_ID=worker-prod-1
 WORKER_POLL_INTERVAL_MS=5000
 WORKER_CLAIM_TIMEOUT_MINUTES=10
 ```
 
-**Anthropic key** — **Where to go:** https://console.anthropic.com/settings/keys →
-**Create Key**. → 🔴 ENV ONLY. (And rotate the key that was shared in chat earlier.)
+**LLM endpoint** — self-host (Ollama/vLLM, no key) or use a hosted OpenAI-compatible
+API such as DeepSeek's (key → 🔴 ENV ONLY). Rotate any Anthropic key shared in chat earlier.
 
 **🟢 PASTE TO CLAUDE:** which worker host you chose (Fly / Railway / VM), and your
 production domain if you have it.
@@ -316,7 +317,7 @@ After B2/B3 are corrected and deployed:
 
 ## B5. Secrets, RLS, and sandbox hardening
 
-- **Rotate** the Anthropic key shared earlier; ensure all 🔴 values live only in
+- **Rotate** any Anthropic key shared earlier; ensure all 🔴 values live only in
   host env stores.
 - **RLS check:** as an anonymous user, confirm `assets.source_code` / `test_code`
   are **not** readable and that only `marketplace_*` views are public.

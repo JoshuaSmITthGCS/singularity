@@ -144,16 +144,18 @@ Only build these when metrics justify them; each adds real operational cost.
 
 ---
 
-## Translation provider — Claude (done)
+## Translation provider — open-weight DeepSeek (done)
 
-Translation runs on **Anthropic Claude** (`worker/src/translator.ts`,
-`ANTHROPIC_MODEL`, default `claude-opus-4-8`) via the Messages API: Zod-typed
-structured output (`output_config.format`), adaptive thinking, streaming for
-large outputs, and prompt caching on the static translation-rules preamble.
+Translation and auto-tagging run on a small open-weight **DeepSeek** model via any
+OpenAI-compatible endpoint (`worker/src/llm.ts`; `LLM_BASE_URL`, `LLM_MODEL`,
+default local Ollama + `deepseek-coder-v2:16b`). Output is JSON mode validated
+with Zod, with one repair retry. There is no schema-constrained decoding, thinking
+budget or prompt caching on this path.
 
 Follow-ups if you want them:
-- Apply the same Claude structured-output call to the Phase 1 auto-tagging step.
-- Tune `effort` (currently `medium`) and `max_tokens` per pass rate / cost.
+- Measure per-language pass rate against the old Claude baseline; engine-aware
+  C++/Unreal adaptation is the likeliest regression.
+- If pass rate is too low, add a fallback to a larger model on failed variants.
 - If you ever need multi-provider A/B, factor the call behind a `worker/src/llm.ts`
   interface — but keep the Zod schema identical across providers.
 

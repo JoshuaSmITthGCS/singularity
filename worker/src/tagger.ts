@@ -1,7 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk"
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
-import { workerConfig } from "./config.js"
+import { completeJson } from "./llm.js"
 import { ACTIONS, ENGINES, GENRES, PURPOSES } from "./taxonomy.js"
 import { supabase } from "./db.js"
 import type { Asset } from "./types.js"
@@ -39,10 +37,6 @@ const TAGGER_RULES = [
 ].join("\n")
 
 export async function generateAutoTags(asset: Asset): Promise<z.infer<typeof tagResultSchema> | null> {
-  if (!workerConfig.anthropicApiKey) return null
-
-  const client = new Anthropic({ apiKey: workerConfig.anthropicApiKey })
-
   const userContent = [
     `Title: ${asset.title}`,
     `Source language: ${asset.source_language}`,
@@ -55,21 +49,7 @@ export async function generateAutoTags(asset: Asset): Promise<z.infer<typeof tag
     asset.test_code,
   ].join("\n\n")
 
-  const message = await client.messages.create({
-    model: workerConfig.anthropicModel,
-    max_tokens: 4000,
-    output_config: {
-      effort: "low",
-      format: zodOutputFormat(tagResultSchema),
-    },
-    system: [{ type: "text", text: TAGGER_RULES, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: userContent }],
-  })
-
-  const textBlock = message.content.find((block) => block.type === "text")
-  if (!textBlock || textBlock.type !== "text") return null
-
-  return tagResultSchema.parse(JSON.parse(textBlock.text))
+  return completeJson({ system: TAGGER_RULES, user: userContent, schema: tagResultSchema, maxTokens: 2000 })
 }
 
 // Insert a new `llm_v1` asset_tags version. Developer-provided fields (from

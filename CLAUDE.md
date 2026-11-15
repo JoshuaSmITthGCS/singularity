@@ -55,10 +55,12 @@ display), Archivo (UI), JetBrains Mono (data/code), loaded via `next/font`.
 **Database & Auth** — Supabase (Postgres + Auth + Row-Level Security). GitHub
 OAuth as the auth provider. Generated types in `src/types/database.ts`.
 
-**AI translation** — Anthropic Claude (`@anthropic-ai/sdk`, model from
-`ANTHROPIC_MODEL`, default `claude-opus-4-8`) via the Messages API with Zod-typed
-structured output (`output_config.format`), adaptive thinking, and prompt caching
-on the static translation-rules preamble. Lives in the worker.
+**AI translation** — a small open-weight DeepSeek model (default
+`deepseek-coder-v2:16b`) behind any OpenAI-compatible endpoint (Ollama, vLLM, or
+DeepSeek's API; `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY`) via
+`worker/src/llm.ts`, using JSON mode
+validated by Zod with one repair retry (no schema-constrained decoding, thinking,
+or prompt caching). Lives in the worker.
 
 **Test execution** — Docker sandboxes, one image per language
 (`worker/docker/*.Dockerfile`), driven by `dockerode`. Two-stage: install
@@ -155,7 +157,7 @@ singularity/
 │   ├── src/
 │   │   ├── index.ts                      # main poll→translate→test→publish loop
 │   │   ├── claim.ts                      # SKIP LOCKED job claiming
-│   │   ├── translator.ts                 # Claude translation + engine adaptation rules
+│   │   ├── translator.ts                 # LLM translation + engine adaptation rules
 │   │   ├── test-runner.ts                # Docker two-stage execution
 │   │   ├── pricing.ts                    # worker-side mirror of pricing formula
 │   │   ├── db.ts, config.ts, types.ts
@@ -193,7 +195,7 @@ singularity/
 1. `claimNextVariant()` claims a queued variant with `SKIP LOCKED`.
 2. Loads the parent asset.
 3. If the variant language **==** the source language, reuse code/tests as-is;
-   otherwise call `translateVariant()` (Claude) to translate code + tests and
+   otherwise call `translateVariant()` (LLM) to translate code + tests and
    produce an `adaptation_log`, PR notes, confidence, and dependency manifests.
 4. `runTests()` executes in the language's Docker image (install stage →
    network-off test stage). Result → variant `status: passed | failed` + counts.
@@ -302,7 +304,7 @@ pnpm install
 pnpm dev                      # http://localhost:3000
 
 # Real backend:
-cp .env.local.example .env.local   # fill in Supabase / Whop / GitHub / Anthropic
+cp .env.local.example .env.local   # fill in Supabase / Whop / GitHub / LLM endpoint
 # set NEXT_PUBLIC_REAL_BACKEND=true and SINGULARITY_REAL_BACKEND=true
 supabase start && supabase db reset
 pnpm run worker:build-images       # build the 5 Docker test images
@@ -373,7 +375,7 @@ primary object on any surface describing an asset, not a decorative badge.
 ## 14. Status & deferred work
 
 **Implemented (MVP):** publish (paste + GitHub), LLM auto-tagging (`llm_v1` tag
-versions, `worker/src/tagger.ts`), Claude translation with
+versions, `worker/src/tagger.ts`), LLM translation with
 engine-aware adaptation, Docker verification across all five languages,
 marketplace with verification badges, structured TagSchema + filtered search,
 formula pricing, client env config, GitHub PR + download delivery, Whop

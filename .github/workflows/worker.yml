@@ -10,8 +10,8 @@ name: Translation worker (scheduled drain)
 # seconds like a persistent worker.
 #
 # Requires these repo secrets (Settings -> Secrets and variables -> Actions):
-#   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY
-# ANTHROPIC_MODEL is optional (defaults in worker/src/config.ts).
+#   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, LLM_BASE_URL, LLM_MODEL (and LLM_API_KEY if the host needs one)
+# LLM_MAX_TOKENS / LLM_TIMEOUT_MS are optional (defaults in worker/src/config.ts).
 
 on:
   schedule:
@@ -50,7 +50,8 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ANTHROPIC_MODEL: ${{ secrets.ANTHROPIC_MODEL }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           WORKER_ID: gha-scheduled-worker
           WORKER_EXIT_WHEN_IDLE: "true"
