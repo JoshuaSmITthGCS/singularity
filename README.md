@@ -112,6 +112,8 @@ supabase/        SQL migrations + seed
 
 - **[CLAUDE.md](./CLAUDE.md)** — full codebase breakdown: architecture, flows,
   schema, conventions. Read this before contributing.
+- **[docs/OLLAMA_RUNBOOK.md](./docs/OLLAMA_RUNBOOK.md)** — self-hosting the
+  DeepSeek translation model with Ollama (context sizing, worker config, quality checks).
 - **[INVESTOR.md](./INVESTOR.md)** — business model, market, unit economics, and
   a PRD/technical overview of the platform.
 
