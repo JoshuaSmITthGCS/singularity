@@ -29,7 +29,7 @@ export function errorResponse(
         message,
         details: options?.details ?? null,
         request_id: requestId,
-        documentation_url: `https://docs.singularity.io/errors/${code}`,
+        documentation_url: `https://singularity-mkpl.tech/docs/errors/${code}`,
       },
     },
     {

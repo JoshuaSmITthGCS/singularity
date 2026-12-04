@@ -2,11 +2,11 @@
 // /.well-known/security.txt.
 export function GET() {
   const body = [
-    "Contact: mailto:security@singularity.io",
+    "Contact: mailto:security@singularity-mkpl.tech",
     "Expires: 2027-01-01T00:00:00.000Z",
     "Preferred-Languages: en",
-    "Canonical: https://singularity.io/.well-known/security.txt",
-    "Policy: https://docs.singularity.io/security/disclosure",
+    "Canonical: https://singularity-mkpl.tech/.well-known/security.txt",
+    "Policy: https://singularity-mkpl.tech/.well-known/security.txt",
     "",
   ].join("\n")
 
