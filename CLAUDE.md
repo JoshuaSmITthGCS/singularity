@@ -55,10 +55,13 @@ display), Archivo (UI), JetBrains Mono (data/code), loaded via `next/font`.
 **Database & Auth** — Supabase (Postgres + Auth + Row-Level Security). GitHub
 OAuth as the auth provider. Generated types in `src/types/database.ts`.
 
-**AI translation** — Anthropic Claude (`@anthropic-ai/sdk`, model from
-`ANTHROPIC_MODEL`, default `claude-opus-4-8`) via the Messages API with Zod-typed
-structured output (`output_config.format`), adaptive thinking, and prompt caching
-on the static translation-rules preamble. Lives in the worker.
+**AI translation** — provider-agnostic (`worker/src/llm.ts`). `TRANSLATION_PROVIDER=openai`
+targets any OpenAI-compatible endpoint (Together, Fireworks, OpenRouter, DeepSeek,
+vLLM) with `TRANSLATION_BASE_URL` / `TRANSLATION_MODEL` / `TRANSLATION_API_KEY`;
+unset keeps Anthropic (`ANTHROPIC_MODEL`). Output is Zod-validated with one repair
+retry. Rules + schema live in `worker/src/translation-core.ts`. Compare models with
+`pnpm --filter @singularity/worker eval -- --models src/eval/models.json` (runs the
+real Docker sandbox; see `worker/src/eval/`). Auto-tagging still uses Anthropic.
 
 **Test execution** — Docker sandboxes, one image per language
 (`worker/docker/*.Dockerfile`), driven by `dockerode`. Two-stage: install

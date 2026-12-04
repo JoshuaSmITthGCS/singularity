@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx src/index.ts",
-    "build:images": "docker build -t singularity-node-runner -f docker/node.Dockerfile docker && docker build -t singularity-typescript-runner -f docker/typescript.Dockerfile docker && docker build -t singularity-java-runner -f docker/java.Dockerfile docker && docker build -t singularity-csharp-runner -f docker/csharp.Dockerfile docker && docker build -t singularity-cpp-runner -f docker/cpp.Dockerfile docker"
+    "build:images": "docker build -t singularity-node-runner -f docker/node.Dockerfile docker && docker build -t singularity-typescript-runner -f docker/typescript.Dockerfile docker && docker build -t singularity-java-runner -f docker/java.Dockerfile docker && docker build -t singularity-csharp-runner -f docker/csharp.Dockerfile docker && docker build -t singularity-cpp-runner -f docker/cpp.Dockerfile docker",
+    "eval": "tsx src/eval/run-eval.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",

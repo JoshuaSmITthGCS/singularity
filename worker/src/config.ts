@@ -1,5 +1,6 @@
 import path from "node:path"
 import { config as loadEnv } from "dotenv"
+import { createLlmClient } from "./llm.js"
 
 loadEnv({ path: path.resolve(process.cwd(), "../.env.local") })
 loadEnv()
@@ -9,6 +10,14 @@ export const workerConfig = {
   serviceRoleKey: requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY,
   anthropicModel: process.env.ANTHROPIC_MODEL || "claude-opus-5",
+  // Translation provider. "openai" = any OpenAI-compatible endpoint (Together,
+  // Fireworks, OpenRouter, DeepSeek, vLLM, ...). Defaults to anthropic so
+  // existing deployments keep working until TRANSLATION_PROVIDER is set.
+  translationProvider: (process.env.TRANSLATION_PROVIDER || "anthropic") as "openai" | "anthropic",
+  translationModel: process.env.TRANSLATION_MODEL,
+  translationBaseUrl: process.env.TRANSLATION_BASE_URL,
+  translationApiKey: process.env.TRANSLATION_API_KEY,
+  translationJsonMode: (process.env.TRANSLATION_JSON_MODE || "json_schema") as "json_schema" | "json_object" | "none",
   workerId: process.env.WORKER_ID || "worker-local-1",
   pollIntervalMs: Number(process.env.WORKER_POLL_INTERVAL_MS || 5000),
   claimTimeoutMinutes: Number(process.env.WORKER_CLAIM_TIMEOUT_MINUTES || 10),
@@ -33,4 +42,26 @@ function requireEnv(name: string) {
   }
 
   return value
+}
+
+export function createTranslationClient() {
+  if (workerConfig.translationProvider === "anthropic") {
+    const apiKey = workerConfig.translationApiKey || workerConfig.anthropicApiKey
+    if (!apiKey) throw new Error("ANTHROPIC_API_KEY is required for cross-language adaptation")
+    return createLlmClient({
+      provider: "anthropic",
+      model: workerConfig.translationModel || workerConfig.anthropicModel,
+      apiKey,
+    })
+  }
+
+  if (!workerConfig.translationApiKey) throw new Error("TRANSLATION_API_KEY is required")
+  if (!workerConfig.translationModel) throw new Error("TRANSLATION_MODEL is required")
+  return createLlmClient({
+    provider: "openai",
+    model: workerConfig.translationModel,
+    apiKey: workerConfig.translationApiKey,
+    baseUrl: workerConfig.translationBaseUrl,
+    jsonMode: workerConfig.translationJsonMode,
+  })
 }

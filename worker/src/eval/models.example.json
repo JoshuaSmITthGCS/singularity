@@ -1,0 +1,28 @@
+[
+  {
+    "name": "qwen3-coder-480b",
+    "baseUrl": "https://api.together.xyz/v1",
+    "model": "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8",
+    "apiKeyEnv": "TOGETHER_API_KEY",
+    "priceInPerM": 2.0,
+    "priceOutPerM": 2.0
+  },
+  {
+    "name": "deepseek-v4-flash",
+    "baseUrl": "https://api.deepseek.com/v1",
+    "model": "deepseek-chat",
+    "apiKeyEnv": "DEEPSEEK_API_KEY",
+    "jsonMode": "json_object",
+    "priceInPerM": 0.3,
+    "priceOutPerM": 1.0
+  },
+  {
+    "name": "codestral",
+    "baseUrl": "https://api.mistral.ai/v1",
+    "model": "codestral-latest",
+    "apiKeyEnv": "MISTRAL_API_KEY",
+    "jsonMode": "json_object",
+    "priceInPerM": 0.3,
+    "priceOutPerM": 0.9
+  }
+]
