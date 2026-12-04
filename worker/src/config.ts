@@ -18,6 +18,9 @@ export const workerConfig = {
   translationBaseUrl: process.env.TRANSLATION_BASE_URL,
   translationApiKey: process.env.TRANSLATION_API_KEY,
   translationJsonMode: (process.env.TRANSLATION_JSON_MODE || "json_schema") as "json_schema" | "json_object" | "none",
+  // Mutants to run against the source suite when an asset first verifies. 0
+  // disables mutation scoring; each mutant costs one sandbox run.
+  mutationSamples: Number(process.env.MUTATION_SAMPLES || 0),
   workerId: process.env.WORKER_ID || "worker-local-1",
   pollIntervalMs: Number(process.env.WORKER_POLL_INTERVAL_MS || 5000),
   claimTimeoutMinutes: Number(process.env.WORKER_CLAIM_TIMEOUT_MINUTES || 10),

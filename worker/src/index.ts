@@ -4,7 +4,11 @@ import { supabase } from "./db.js"
 import { runTests } from "./test-runner.js"
 import { translateVariant } from "./translator.js"
 import { generateAutoTags, persistAutoTags } from "./tagger.js"
-import { computeAssetPriceCents, computeQualityScore, type Complexity } from "./pricing.js"
+import { computeAssetPriceCents, type Complexity } from "./pricing.js"
+import { computeLayeredQuality, type QualityBreakdown } from "./quality/score.js"
+import { computeStaticMetrics } from "./quality/static-metrics.js"
+import { runMutationScore } from "./quality/mutation.js"
+import { createJudgeClient, judgeAsset } from "./quality/judge.js"
 import type { Asset } from "./types.js"
 
 async function main() {
@@ -102,7 +106,7 @@ async function processVariant(variantId: string, assetId: string, targetLanguage
     .eq("id", variantId)
     .throwOnError()
 
-  await scoreAndPriceAsset(asset)
+  await scoreAndPriceAsset(asset, targetLanguage)
 
   console.log(`Processed ${variantId}: ${testResult.status}`)
 }
@@ -111,7 +115,7 @@ async function processVariant(variantId: string, assetId: string, targetLanguage
 // source one. Cross-language portability is part of the score and only becomes
 // known as siblings finish, so an asset that translates cleanly into four other
 // languages earns its way up as the evidence arrives.
-async function scoreAndPriceAsset(asset: Asset) {
+async function scoreAndPriceAsset(asset: Asset, processedLanguage: Asset["source_language"]) {
   const { data: variants } = await supabase
     .from("asset_variants")
     .select("target_language, status, tests_total")
@@ -125,11 +129,46 @@ async function scoreAndPriceAsset(asset: Asset) {
   // language. A failing source variant means there is no verified asset here.
   if (source?.status !== "passed") return
 
-  const qualityScore = computeQualityScore({
+  // The expensive signals (mutation runs, judge call) are computed once, when
+  // the source variant itself finishes, and cached in quality_breakdown so the
+  // re-score after each sibling variant only recomputes the cheap ones.
+  const { data: stored } = await supabase
+    .from("assets")
+    .select("quality_breakdown")
+    .eq("id", asset.id)
+    .single()
+  const cached = (stored?.quality_breakdown ?? null) as QualityBreakdown | null
+
+  let mutationScore = cached?.signals.mutation ?? null
+  let judgeUnit = cached?.signals.judge ?? null
+
+  if (processedLanguage === asset.source_language && !cached) {
+    if (workerConfig.mutationSamples > 0) {
+      const mutation = await runMutationScore({
+        language: asset.source_language,
+        code: asset.source_code,
+        tests: asset.test_code,
+        samples: workerConfig.mutationSamples,
+      }).catch((error) => {
+        console.error(`Mutation scoring failed for ${asset.id}:`, error)
+        return null
+      })
+      mutationScore = mutation?.score ?? null
+    }
+
+    const judgeClient = createJudgeClient()
+    if (judgeClient) judgeUnit = (await judgeAsset(judgeClient, asset))?.unit ?? null
+  }
+
+  const breakdown = computeLayeredQuality({
     sourceTestsTotal: source.tests_total,
     variantsPassed: variants.filter((variant) => variant.status === "passed").length,
     variantsTotal: variants.length,
+    metrics: computeStaticMetrics(asset.source_code, asset.test_code, asset.source_language),
+    mutationScore,
+    judgeUnit,
   })
+  const qualityScore = breakdown.score
 
   // Score and price always; they stay accurate even for an asset an admin has
   // since archived or flagged.
@@ -137,6 +176,7 @@ async function scoreAndPriceAsset(asset: Asset) {
     .from("assets")
     .update({
       quality_score: qualityScore,
+      quality_breakdown: breakdown,
       price_cents: computeAssetPriceCents({
         complexity: (asset.complexity as Complexity) ?? "medium",
         qualityScore,

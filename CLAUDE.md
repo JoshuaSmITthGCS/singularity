@@ -271,9 +271,13 @@ always through the `marketplace_*` views, which omit code.
   Base `$0.50`; multipliers low/med/high = `1.0 / 2.5 / 5.0`; quality bonus
   `$0.20`/point on a 0–5 scale. Initial price uses complexity only; the worker
   adds the quality bonus after verification.
-  `quality_score` (`worker/src/pricing.ts`) = `2.0` verified base + up to `1.5`
-  for suite depth (log-scaled, saturating at 20 tests) + up to `1.5` for
-  cross-language portability (share of variants that passed).
+  `quality_score` is layered (`worker/src/quality/`, breakdown stored in
+  `assets.quality_breakdown`): `2.0` verified base + a `3.0` pool split across
+  deterministic signals (suite depth, cross-language portability, optional
+  mutation score from `MUTATION_SAMPLES` injected faults, static hygiene) and an
+  optional rubric LLM judge (`QUALITY_JUDGE_*`) capped at 30% of the pool.
+  Missing optional signals are dropped and the rest renormalized. Mutation and
+  judge run once when the source variant verifies and are cached.
   **Note:** the formula ceiling is `$3.50` per asset. See `docs/AUDIT.md` §3 —
   this is a business decision that has not been revisited, not a settled number.
 - **Revenue split (`src/lib/constants.ts`):** developer **70%**, platform

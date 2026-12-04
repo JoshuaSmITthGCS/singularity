@@ -64,6 +64,7 @@ export type Asset = {
   status: AssetStatus
   complexity: Complexity | null
   quality_score: number | null
+  quality_breakdown?: unknown
   content_hash: string | null
   blockchain_uid: string | null
   whop_plan_id: string | null
@@ -245,6 +246,7 @@ export type Database = {
           | "whop_product_id"
           | "complexity"
           | "quality_score"
+          | "quality_breakdown"
           | "content_hash"
           | "blockchain_uid"
           | "is_demo_sample"
@@ -261,6 +263,7 @@ export type Database = {
               | "whop_product_id"
               | "complexity"
               | "quality_score"
+              | "quality_breakdown"
               | "content_hash"
               | "blockchain_uid"
               | "is_demo_sample"
