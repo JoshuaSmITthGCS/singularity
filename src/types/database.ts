@@ -186,6 +186,8 @@ export type MarketplaceAsset = Pick<
   | "view_count"
   | "procurement_count"
   | "created_at"
+  | "quality_score"
+  | "quality_breakdown"
 >
 
 // §5.2 marketplace_search view — published assets joined to their latest tag

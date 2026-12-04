@@ -91,6 +91,8 @@ function demoMarketplaceAssets(): MarketplaceAsset[] {
       view_count: asset.view_count,
       procurement_count: asset.procurement_count,
       created_at: asset.created_at,
+      quality_score: asset.quality_score,
+      quality_breakdown: asset.quality_breakdown ?? null,
     }))
 }
 

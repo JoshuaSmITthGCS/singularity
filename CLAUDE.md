@@ -127,6 +127,7 @@ singularity/
 │   │   ├── AppShell, SideNav             # app shell + persistent nav rail
 │   │   ├── PageHeader                    # PageHeader / Page / Panel / EmptyState
 │   │   ├── Verification                  # VerificationMatrix + VerificationStrip
+│   │   ├── QualityBreakdown              # per-signal quality score panel (asset page)
 │   │   ├── AssetCard, SearchResultCard   # marketplace list rows
 │   │   ├── LanguageBadge, ProcurementStatus
 │   │   ├── PublishForm                   # publish wizard (source→catalog→pricing→verify)
@@ -144,6 +145,7 @@ singularity/
 │   │   ├── procurements/                 # delivery logic (PR / download), revenue split
 │   │   ├── taxonomy.ts                   # TagSchema controlled vocabulary (TRD §4.5)
 │   │   ├── pricing.ts                    # unit-economics pricing formula (TRD §7.4)
+│   │   ├── quality.ts                    # zod parse + labels for assets.quality_breakdown
 │   │   ├── pilot-demo.ts                 # toy layout model, decision-record helpers (pure)
 │   │   ├── pilot-demo-fixtures.ts        # server-only fixtures + provenance hashing
 │   │   ├── validation.ts                 # all Zod schemas
@@ -277,7 +279,10 @@ always through the `marketplace_*` views, which omit code.
   mutation score from `MUTATION_SAMPLES` injected faults, static hygiene) and an
   optional rubric LLM judge (`QUALITY_JUDGE_*`) capped at 30% of the pool.
   Missing optional signals are dropped and the rest renormalized. Mutation and
-  judge run once when the source variant verifies and are cached.
+  judge run once when the source variant verifies and are cached. The
+  breakdown (numbers only) is exposed on `marketplace_assets` and rendered by
+  `QualityBreakdown` on `/marketplace/[assetId]`; bars use neutral ink, never
+  the `pass`/`fail` status colors.
   **Note:** the formula ceiling is `$3.50` per asset. See `docs/AUDIT.md` §3 —
   this is a business decision that has not been revisited, not a settled number.
 - **Revenue split (`src/lib/constants.ts`):** developer **70%**, platform

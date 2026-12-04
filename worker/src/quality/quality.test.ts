@@ -92,6 +92,17 @@ describe("computeLayeredQuality", () => {
     expect(off.weights).toEqual({ deterministic: 1, judge: 0 })
     expect(off.score).toBeGreaterThan(2)
   })
+  it("reports per-signal points that add up to the pool earned", () => {
+    for (const extras of [{}, { mutationScore: 0.5 }, { mutationScore: 0.5, judgeUnit: 0.8 }]) {
+      const q = computeLayeredQuality({ ...base, ...extras })
+      const c = Object.values(q.contributions)
+      const maxSum = c.reduce((n, x) => n + x.max, 0)
+      const earnedSum = c.reduce((n, x) => n + x.earned, 0)
+      expect(maxSum).toBeCloseTo(3, 1)
+      expect(2 + earnedSum).toBeCloseTo(q.score, 1)
+    }
+    expect(computeLayeredQuality(base).contributions.mutation).toEqual({ earned: 0, max: 0 })
+  })
   it("saturates test-count padding", () => {
     expect(computeLayeredQuality({ ...base, sourceTestsTotal: 20 }).score).toBe(computeLayeredQuality({ ...base, sourceTestsTotal: 900 }).score)
   })

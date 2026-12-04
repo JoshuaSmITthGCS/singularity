@@ -42,6 +42,10 @@ export type QualityBreakdown = {
     judge: number | null
   }
   weights: { deterministic: number; judge: number }
+  // Points each signal contributed out of the 3.0 pool, with the most it could
+  // have contributed. max is 0 for a signal that was not measured, so the page
+  // can say "not measured" instead of showing a misleading zero.
+  contributions: Record<"depth" | "portability" | "mutation" | "hygiene" | "judge", { earned: number; max: number }>
 }
 
 const clamp01 = (n: number) => (Number.isNaN(n) ? 0 : Math.min(1, Math.max(0, n)))
@@ -66,6 +70,11 @@ export function computeLayeredQuality(input: QualityInput): QualityBreakdown {
   const deterministic = parts.reduce((n, [w, v]) => n + w * v, 0) / weightSum
 
   const judgeWeight = judge === null ? 0 : JUDGE_WEIGHT
+  const detShare = (1 - judgeWeight) * POOL
+  const contribution = (weight: number | null, value: number | null) => {
+    const max = weight === null || value === null ? 0 : round2((weight / weightSum) * detShare)
+    return { earned: value === null ? 0 : round2(max * value), max }
+  }
   const blended = (1 - judgeWeight) * deterministic + judgeWeight * (judge ?? 0)
   const score = Math.round((BASE + POOL * blended) * 100) / 100
 
@@ -74,5 +83,17 @@ export function computeLayeredQuality(input: QualityInput): QualityBreakdown {
     score: Math.min(5, score),
     signals: { depth, portability, mutation, hygiene, judge },
     weights: { deterministic: 1 - judgeWeight, judge: judgeWeight },
+    contributions: {
+      depth: contribution(DETERMINISTIC_WEIGHTS.depth, depth),
+      portability: contribution(DETERMINISTIC_WEIGHTS.portability, portability),
+      mutation: contribution(mutation === null ? null : DETERMINISTIC_WEIGHTS.mutation, mutation),
+      hygiene: contribution(DETERMINISTIC_WEIGHTS.hygiene, hygiene),
+      judge: {
+        max: judge === null ? 0 : round2(judgeWeight * POOL),
+        earned: judge === null ? 0 : round2(judgeWeight * POOL * judge),
+      },
+    },
   }
 }
+
+const round2 = (n: number) => Math.round(n * 100) / 100

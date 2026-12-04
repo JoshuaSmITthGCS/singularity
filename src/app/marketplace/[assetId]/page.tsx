@@ -2,11 +2,13 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ChevronRight, Download, GitPullRequest, ShieldCheck } from "lucide-react"
 import { PurchaseForm } from "@/components/PurchaseForm"
+import { QualityBreakdown } from "@/components/QualityBreakdown"
 import { VerificationMatrix } from "@/components/Verification"
 import { Badge } from "@/components/ui/badge"
 import { LANGUAGE_LABEL, LANGUAGE_ENGINE_TAGS } from "@/lib/constants"
 import { isDemoMode } from "@/lib/demo-mode"
 import { getMarketplaceAsset } from "@/lib/marketplace/queries"
+import { parseQualityBreakdown } from "@/lib/quality"
 import { formatMoney } from "@/lib/utils"
 
 export const dynamic = "force-dynamic"
@@ -69,6 +71,13 @@ export default async function AssetDetailPage({
       <div className="mx-auto grid max-w-6xl gap-7 px-5 py-7 lg:grid-cols-[1fr_21rem] lg:items-start">
         <div className="min-w-0 space-y-7">
           <VerificationMatrix variants={asset.variants} sourceLanguage={asset.source_language} />
+
+          {asset.quality_score !== null && asset.quality_score !== undefined ? (
+            <QualityBreakdown
+              score={Number(asset.quality_score)}
+              breakdown={parseQualityBreakdown(asset.quality_breakdown)}
+            />
+          ) : null}
 
           <section>
             <h2 className="display text-xl text-ink">What it does</h2>
